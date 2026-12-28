@@ -15,10 +15,15 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0B0E13; overscroll-behavior: none; }
   body { position: fixed; inset: 0; }
   iframe { position: fixed; left: 0; top: env(safe-area-inset-top, 0px); width: 100%; height: calc(100% - env(safe-area-inset-top, 0px)); border: 0; background: #0B0E13; }
+  /* Over Google's white frames from the first paint until the app has drawn itself. Never takes a tap. */
+  #cover { position: fixed; inset: 0; z-index: 2; background: #0B0E13; color: #A9B4C2; display: flex; align-items: center; justify-content: center;
+           font: 600 30px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; pointer-events: none; transition: opacity 120ms linear; }
+  #cover[hidden] { display: none; }
 </style>
 </head>
 <body>
 <iframe id="k" title="Bus Bucks DEV"></iframe>
+<div id="cover">Starting up...</div>
 <script>
   // This page keeps what the kiosk must not lose when the iPad closes it (pictures, unsent orders):
   // the app's own frame loses its storage each time a home-screen app closes, this page does not.
@@ -39,6 +44,7 @@
     var d = e.data;
     if (!GOOGLE.test(e.origin) || !d || typeof d !== 'object' || !e.source) { return; }
     if (d.t === 'bbAll') { e.source.postMessage({ t: 'bbAll', kept: all(), full: navigator.standalone === true }, e.origin); return; }
+    if (d.t === 'bbUp') { lift(); return; }
     if (d.t === 'bbReload') { go(); return; }
     if (!KEY.test(d.k || '')) { return; }
     try {
@@ -46,7 +52,14 @@
       if (d.t === 'bbDel') { localStorage.removeItem(P + d.k); }
     } catch (err) { e.source.postMessage({ t: 'bbFail', k: d.k, why: String(err.name) }, e.origin); }
   });
-  function go() { document.getElementById('k').src = APP + '?r=' + Date.now(); }
+  var cover = document.getElementById('cover'), dog = 0, tries = 0;
+  function lift() { clearTimeout(dog); tries = 0; cover.style.opacity = 0; setTimeout(function () { if (cover.style.opacity === '0') { cover.hidden = true; } }, 150); }
+  // No word from the app in 25 s: load it once more; still none: show whatever is there.
+  function go() {
+    clearTimeout(dog); cover.hidden = false; cover.style.opacity = 1;
+    document.getElementById('k').src = APP + '?r=' + Date.now();
+    dog = setTimeout(function () { if (tries++ < 1) { go(); } else { lift(); } }, 25000);
+  }
   go();
 </script>
 </body>
