@@ -55,10 +55,12 @@
     if (d.t === 'bbUp') { lift(); return; }
     if (d.t === 'bbReload') { go(); return; }
     if (!KEY.test(d.k || '')) { return; }
+    // A save is answered once it is kept (bbSet with its number), so the app shows "sent" only for what is safe here.
     try {
-      if (d.t === 'bbSet' && typeof d.v === 'string' && d.v.length <= MAX) { localStorage.setItem(P + d.k, d.v); }
+      if (d.t === 'bbSet' && typeof d.v === 'string' && d.v.length <= MAX) { localStorage.setItem(P + d.k, d.v); e.source.postMessage({ t: 'bbSet', k: d.k, n: d.n, ok: true }, e.origin); }
+      else if (d.t === 'bbSet') { e.source.postMessage({ t: 'bbFail', k: d.k, n: d.n, why: 'TooLong' }, e.origin); }
       if (d.t === 'bbDel') { localStorage.removeItem(P + d.k); }
-    } catch (err) { e.source.postMessage({ t: 'bbFail', k: d.k, why: String(err.name) }, e.origin); }
+    } catch (err) { e.source.postMessage({ t: 'bbFail', k: d.k, n: d.n, why: String(err.name) }, e.origin); }
   });
   var cover = document.getElementById('cover'), dog = 0, tries = 0;
   function lift() { clearTimeout(dog); tries = 0; cover.style.opacity = 0; setTimeout(function () { if (cover.style.opacity === '0') { cover.hidden = true; } }, 150); }
