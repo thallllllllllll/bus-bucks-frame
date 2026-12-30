@@ -4,21 +4,28 @@
 <meta charset="utf-8">
 <title>Bus Bucks STAGING</title>
 <meta name="robots" content="noindex">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- Home-screen app: opens full screen from its icon. Only the outer page can ask for that. -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bus Bucks STAGING">
-<meta name="theme-color" content="#0B0E13">
+<meta name="theme-color" content="#4B2378">
+<!-- The iPad's start picture, 1536x2048 portrait: white like the cover, purple behind the status bar. Made by
+     node tools/frame/start-image.js; paste its output here when it changes. -->
+<link rel="apple-touch-startup-image" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABgAAAAgAAQMAAADaH2p1AAAABlBMVEX///9LI3jJej8wAAABs0lEQVR42u3PQQkAAAgEsOtfWhsc+BS2Bss8FwEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQGBUwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACKBQyI47RcUigYAAAAAElFTkSuQmCC">
+<!-- This page cannot read the app's tokens: its colours are typed in and must equal docs/brand/bus-bucks-style-guide.html
+     (--purple #4B2378, --white #FFFFFF; tools/test/server/frame.test.js). The iPad's status bar has white text, so the
+     brand purple stays behind it; everything below is white, like the app and Google's own frames. -->
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0B0E13; overscroll-behavior: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #4B2378; overscroll-behavior: none; }
   body { position: fixed; inset: 0; }
-  iframe { position: fixed; left: 0; top: env(safe-area-inset-top, 0px); width: 100%; height: calc(100% - env(safe-area-inset-top, 0px)); border: 0; background: #0B0E13; }
-  /* Over Google's white frames from the first paint until the app has drawn itself. Never takes a tap. */
-  #cover { position: fixed; inset: 0; z-index: 2; background: #0B0E13; color: #A9B4C2; display: flex; align-items: center; justify-content: center;
-           font: 600 30px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; pointer-events: none; transition: opacity 120ms linear; }
+  iframe { position: fixed; left: 0; top: env(safe-area-inset-top, 0px); width: 100%; height: calc(100% - env(safe-area-inset-top, 0px)); border: 0; background: #FFFFFF; }
+  /* Over Google's frames from the first paint until the app has drawn itself. Never takes a tap. */
+  #cover { position: fixed; left: 0; right: 0; bottom: 0; top: env(safe-area-inset-top, 0px); z-index: 2; background: #FFFFFF; color: #4B2378;
+           display: flex; align-items: center; justify-content: center; font: 400 30px "Lilita One", "Segoe UI", -apple-system, Arial, sans-serif;
+           pointer-events: none; transition: opacity 120ms linear; }
   #cover[hidden] { display: none; }
 </style>
 </head>
@@ -48,10 +55,12 @@
     if (d.t === 'bbUp') { lift(); return; }
     if (d.t === 'bbReload') { go(); return; }
     if (!KEY.test(d.k || '')) { return; }
+    // A save is answered once it is kept (bbSet with its number), so the app shows "sent" only for what is safe here.
     try {
-      if (d.t === 'bbSet' && typeof d.v === 'string' && d.v.length <= MAX) { localStorage.setItem(P + d.k, d.v); }
+      if (d.t === 'bbSet' && typeof d.v === 'string' && d.v.length <= MAX) { localStorage.setItem(P + d.k, d.v); e.source.postMessage({ t: 'bbSet', k: d.k, n: d.n, ok: true }, e.origin); }
+      else if (d.t === 'bbSet') { e.source.postMessage({ t: 'bbFail', k: d.k, n: d.n, why: 'TooLong' }, e.origin); }
       if (d.t === 'bbDel') { localStorage.removeItem(P + d.k); }
-    } catch (err) { e.source.postMessage({ t: 'bbFail', k: d.k, why: String(err.name) }, e.origin); }
+    } catch (err) { e.source.postMessage({ t: 'bbFail', k: d.k, n: d.n, why: String(err.name) }, e.origin); }
   });
   var cover = document.getElementById('cover'), dog = 0, tries = 0;
   function lift() { clearTimeout(dog); tries = 0; cover.style.opacity = 0; setTimeout(function () { if (cover.style.opacity === '0') { cover.hidden = true; } }, 150); }
